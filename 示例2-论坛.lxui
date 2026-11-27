@@ -1,0 +1,86 @@
+page ForumPage {
+  header {
+    heading "澜序论坛"
+    text "一个由 Lanxu 状态机驱动、LXUI 服务端渲染的论坛。"
+    section class="stats" id="stats" {
+      badge "用户 {user_count}"
+      badge "帖子 {post_count}"
+      badge "回复 {reply_count}"
+      badge "赞 {total_likes}"
+      badge "锁定 {locked_count}"
+    }
+  }
+
+  section class="grid" {
+    section class="composer" {
+      heading "发帖"
+      form action="create_post" {
+        input name="author" placeholder="作者"
+        input name="title" placeholder="标题"
+        input name="category" placeholder="分类（公告/技术/闲聊）"
+        input name="body" placeholder="正文"
+        button "发布"
+      }
+
+      heading "注册"
+      form action="register" {
+        input name="name" placeholder="昵称"
+        input name="role" placeholder="角色"
+        button "加入"
+      }
+    }
+
+    section class="feed" id="feed" {
+      each post in posts {
+        card {
+          if="post.pinned" {
+            badge "置顶"
+          }
+          if="post.locked" {
+            badge "已锁定"
+          }
+          heading "#{post.id} [{post.category}] {post.title}"
+          text "{post.author} · 赞 {post.likes} · 浏览 {post.views}"
+          text "{post.body}"
+
+          section class="actions" {
+            form action="like_post" {
+              hidden name="post_id" value="{post.id}"
+              button data-toast="1" "赞"
+            }
+            form action="view_post" {
+              hidden name="post_id" value="{post.id}"
+              button "浏览"
+            }
+            form action="pin_post" {
+              hidden name="post_id" value="{post.id}"
+              button "置顶"
+            }
+            if="post.locked" {
+              form action="unlock_post" {
+                hidden name="post_id" value="{post.id}"
+                button "解锁"
+              }
+            }
+            if="not post.locked" {
+              form action="lock_post" {
+                hidden name="post_id" value="{post.id}"
+                button "锁定"
+              }
+            }
+            form action="reply" {
+              hidden name="post_id" value="{post.id}"
+              input name="author" placeholder="回复人"
+              input name="body" placeholder="回复"
+              button "回复"
+            }
+          }
+
+          each reply in replies where="reply.post_id == post.id" {
+            text "↳ {reply.author}：{reply.body}"
+          }
+        }
+      }
+    }
+  }
+}

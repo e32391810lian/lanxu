@@ -1,0 +1,12 @@
+// LXJS：澜序浏览器脚本。编译为标准 JavaScript。
+script ForumClient {
+    on submit "form[action]" {
+        apply from form;
+        refresh "#stats";
+        refresh "#feed";
+    }
+
+    on click "button[data-toast]" {
+        toast "点个赞，让好帖浮上来";
+    }
+}

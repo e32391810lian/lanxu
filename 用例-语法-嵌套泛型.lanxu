@@ -1,0 +1,9 @@
+:: T
+    @xs : Seq<Seq<Int>> := [[1, 2], [3]]
+    @m : Map<Text, Seq<Int>> := {"a": [1, 2]}
+    !go()
+        >> length(xs)
+        >> get(m, "a", [])
+    ;;
+;;
+!T.go()

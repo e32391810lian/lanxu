@@ -1,0 +1,132 @@
+// LXSS：澜序样式语言。$token 引用设计变量，{expr} 插入 Lanxu 表达式。
+theme forum {
+  token paper: #f4f0e8;
+  token ink: #1f1d1a;
+  token accent: #c4552f;
+  token line: #d8d0c1;
+  token radius: 18px;
+  token gap: 16px;
+  token title-size: 2.2rem;
+  token muted: #756f65;
+  token card: #fffdf8;
+  token accent-soft: #f3ddd2;
+
+  style body {
+    margin: 0;
+    background: $paper;
+    color: $ink;
+    font-family: -apple-system, "Noto Sans SC", "PingFang SC", sans-serif;
+    line-height: 1.65;
+  }
+
+  style .shell {
+    width: min(1160px, calc(100% - 40px));
+    margin: 0 auto;
+    padding: 42px 0 28px;
+  }
+
+  style .page > header {
+    padding-bottom: 24px;
+    border-bottom: 1px solid $line;
+    margin-bottom: 26px;
+  }
+
+  style .page > header h2 {
+    font-size: $title-size;
+    letter-spacing: -0.04em;
+    margin: 0 0 4px;
+  }
+
+  style .stats {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 18px;
+  }
+
+  style .badge {
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: $accent-soft;
+    color: $accent;
+    font-size: 0.78rem;
+  }
+
+  style .grid {
+    display: grid;
+    grid-template-columns: minmax(250px, 320px) minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  style .composer {
+    position: sticky;
+    top: 22px;
+    padding: 20px;
+    border: 1px solid $line;
+    border-radius: $radius;
+    background: $card;
+  }
+
+  style .composer form {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 22px;
+  }
+
+  style input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid $line;
+    border-radius: 11px;
+    font: inherit;
+  }
+
+  style button {
+    border: 0;
+    border-radius: 999px;
+    background: $ink;
+    color: $paper;
+    padding: 9px 17px;
+    cursor: pointer;
+  }
+
+  style .feed {
+    display: flex;
+    flex-direction: column;
+    gap: $gap;
+  }
+
+  style .card {
+    padding: 22px;
+    border: 1px solid $line;
+    border-radius: $radius;
+    background: $card;
+  }
+
+  style .actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px dashed $line;
+  }
+
+  style .flash {
+    padding: 13px 18px;
+    border-radius: 13px;
+    background: $ink;
+    color: $paper;
+    margin-bottom: 22px;
+  }
+
+  style .footer {
+    margin-top: 44px;
+    color: $muted;
+    font-size: 0.78rem;
+  }
+
+  style .grid {
+    grid-template-columns: 1fr;
+  }
+}

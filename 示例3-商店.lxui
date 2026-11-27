@@ -1,0 +1,126 @@
+page Home path="/" title="澜序商店 · 总览" {
+  header {
+    heading "澜序商店"
+    text "一个多页面的 Lanxu 应用：登录、商品、购物车、订单各占一个页面。"
+    section class="stats" id="stats" {
+      badge "商品 {product_count}"
+      badge "缺货 {sold_out_count}"
+      badge "购物车 {cart_count}"
+      badge "订单 {order_count}"
+    }
+    if="logged_in" {
+      badge "当前用户 {current_user}"
+    }
+  }
+
+  section class="grid" {
+    section class="composer" id="login-panel" {
+      heading "登录"
+      form action="login" {
+        input name="user_name" placeholder="用户名（管理员 / 顾客甲）"
+        button "登录"
+      }
+      form action="logout" {
+        button "退出"
+      }
+    }
+
+    section class="feed" id="products" {
+      heading "商品"
+      each p in products {
+        card {
+          heading "#{p.id} {p.name}"
+          text "¥{p.price} · 库存 {p.stock}"
+          if="p.stock > 0" {
+            form action="add_to_cart" {
+              hidden name="product_id" value="{p.id}"
+              hidden name="qty" value="1"
+              button data-testid="add-{p.id}" "加入购物车"
+            }
+          }
+          if="p.stock <= 0" {
+            badge "缺货"
+          }
+        }
+      }
+    }
+  }
+
+  section class="grid" {
+    section class="composer" id="cart-panel" {
+      heading "购物车"
+      if="has_items" {
+        text "共 {cart_count} 件"
+        text "{cart_total}"
+        form action="checkout" {
+          button "提交订单"
+        }
+        form action="clear_cart" {
+          button "清空"
+        }
+      }
+      if="not has_items" {
+        text "购物车是空的。"
+      }
+    }
+  }
+}
+
+page Cart path="/cart" title="澜序商店 · 购物车" {
+  header {
+    heading "购物车"
+    badge "共 {cart_count} 件"
+  }
+
+  section class="feed" id="cart-lines" {
+    each line in cart {
+      card {
+        heading "{line.name}"
+        text "¥{line.price} × {line.qty}"
+      }
+    }
+    if="not has_items" {
+      text "购物车是空的，去总览页挑点东西。"
+    }
+  }
+
+  section class="composer" id="cart-actions" {
+    text "合计 {cart_total}"
+    if="has_items" {
+      form action="checkout" {
+        button "提交订单"
+      }
+    }
+    form action="clear_cart" {
+      button "清空购物车"
+    }
+  }
+}
+
+page Orders path="/orders" title="澜序商店 · 订单" {
+  header {
+    heading "订单"
+    badge "共 {order_count} 单"
+  }
+
+  section class="feed" id="order-list" {
+    each order in orders {
+      card {
+        heading "#{order.id}"
+        text "{order.user} · {order.items} 件 · ¥{order.total}"
+      }
+    }
+    if="order_count == 0" {
+      text "还没有订单。"
+    }
+  }
+
+  if="sold_out_count > 0" {
+    section class="composer" id="restock" {
+      heading "需要补货"
+      each name in sold_out {
+        text "{name}"
+      }
+    }
+  }
+}

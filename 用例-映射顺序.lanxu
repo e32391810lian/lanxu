@@ -1,0 +1,16 @@
+:: O
+    @xs : Seq<Record{工号: Text, 学时: Int}> := [
+        record {工号: "X001", 学时: 2},
+        record {工号: "X002", 学时: 2},
+        record {工号: "X005", 学时: 2},
+        record {工号: "X001", 学时: 2},
+        record {工号: "X004", 学时: 2}
+    ]
+    ~表 : Map<Text, Int> := fold (累计, 项) in xs from {} => put(累计, 项.工号, get(累计, 项.工号, 0) + 项.学时)
+    ~键 : Seq<Text> := keys(表)
+    !看()
+        >> 表
+        >> 键
+    ;;
+;;
+!O.看()

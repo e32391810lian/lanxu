@@ -1,0 +1,89 @@
+// 一个多页面的小商店：登录 / 商品 / 购物车 / 订单。
+// 用途：给多页面路由和跨页面截图提供一个真实一点的样例。
+//
+// 语言约束在这里都能看到：
+//   - 纯函数 ^ 看不到状态，所以价格查表用 fold 写在脉冲/推导表达式里；
+//   - 推导 ~ 是零元的，不能带参数；
+//   - 表达式不能跨行，长表达式只能写在一行。
+:: Shop
+    // ---------------------------------------------------------------- 账号
+    @users : Seq<Record{name: Text, role: Text}> := [
+        record {name: "管理员", role: "admin"},
+        record {name: "顾客甲", role: "customer"}
+    ]
+    @current_user : Text := ""
+
+    ~user_count : Int := length(users)
+    ~is_admin : Bool := current_user == "管理员"
+    ~logged_in : Bool := current_user != ""
+
+    !login(user_name: Text)
+        @current_user <- user_name
+        >> choose(user_name == "", "用户名为空", "欢迎 " + user_name)
+    ;;
+
+    !logout()
+        @current_user <- ""
+        >> "已退出"
+    ;;
+
+    // ---------------------------------------------------------------- 商品
+    @products : Seq<Record{id: Int, name: Text, price: Dec, stock: Int}> := [
+        record {id: 1, name: "键盘", price: 199.0, stock: 12},
+        record {id: 2, name: "鼠标", price: 89.0, stock: 0},
+        record {id: 3, name: "显示器", price: 1299.0, stock: 4}
+    ]
+
+    ~product_count : Int := length(products)
+
+    ~in_stock : Seq<Record{id: Int, name: Text, price: Dec, stock: Int}> := each p in products where p.stock > 0 => p
+
+    ~sold_out : Seq<Text> := each p in products where p.stock <= 0 => p.name
+
+    ~sold_out_count : Int := length(sold_out)
+
+    // ---------------------------------------------------------------- 购物车
+    // 行里存住单价，这样总价不用回头查商品表。
+    @cart : Seq<Record{product_id: Int, name: Text, price: Dec, qty: Int}> := []
+
+    ~cart_count : Int := fold (acc, line) in cart from 0 => acc + line.qty
+
+    ~cart_total : Dec := fold (acc, line) in cart from 0.0 => acc + line.qty * line.price
+
+    ~has_items : Bool := cart_count > 0
+
+    ~cart_preview : Seq<Text> := each line in cart => line.name + " ×" + to_text(line.qty)
+
+    !add_to_cart(product_id: Int, qty: Int)
+        @cart <- append(each line in cart where line.product_id != product_id => line, record {product_id: product_id, name: fold (acc, p) in products from "" => choose(p.id == product_id, p.name, acc), price: fold (acc, p) in products from 0.0 => choose(p.id == product_id, p.price, acc), qty: (fold (acc, line) in cart from 0 => choose(line.product_id == product_id, line.qty, acc)) + qty})
+        >> "已加入购物车"
+    ;;
+
+    !clear_cart()
+        @cart <- []
+        >> "购物车已清空"
+    ;;
+
+    // ---------------------------------------------------------------- 订单
+    @orders : Seq<Record{id: Int, user: Text, total: Dec, items: Int}> := []
+    @next_order_id : Int := 1
+
+    ~order_count : Int := length(orders)
+
+    ~last_order_total : Dec := fold (acc, order) in orders from 0.0 => choose(order.id == next_order_id - 1, order.total, acc)
+
+    !checkout()
+        @orders <- append(orders, record {id: next_order_id, user: choose(logged_in, current_user, "访客"), total: cart_total, items: cart_count})
+        @next_order_id <- next_order_id + 1
+        @cart <- []
+        >> "订单已提交"
+    ;;
+
+    ?restock_needed [sold_out_count >= 1]
+        >> "有商品缺货，需要补货"
+    ;;
+;;
+
+!Shop.login("顾客甲")
+!Shop.add_to_cart(1, 2)
+!Shop.checkout()

@@ -1,0 +1,83 @@
+// 用 Lanxu 的 State / Derived / Pulse / Observer + Seq / Record 写一个论坛。
+:: Forum
+    @users : Seq<Record{id: Int, name: Text, role: Text}> := [
+        record {id: 1, name: "版主", role: "admin"},
+        record {id: 2, name: "澜友", role: "member"}
+    ]
+    @posts : Seq<Record{id: Int, author: Text, title: Text, body: Text, likes: Int, pinned: Bool, category: Text, views: Int, locked: Bool}> := [
+        record {id: 1, author: "版主", title: "欢迎来到澜序论坛", body: "请友善交流。", likes: 1, pinned: true, category: "公告", views: 10, locked: false},
+        record {id: 2, author: "澜友", title: "集合推导初体验", body: "each/fold 很好用。", likes: 1, pinned: false, category: "技术", views: 4, locked: false}
+    ]
+    @replies : Seq<Record{id: Int, post_id: Int, author: Text, body: Text}> := [
+        record {id: 1, post_id: 1, author: "澜友", body: "感谢版主！"},
+        record {id: 2, post_id: 2, author: "版主", body: "欢迎多分享。"}
+    ]
+    @next_post_id : Int := 3
+    @next_reply_id : Int := 3
+
+    ~post_count : Int := length(posts)
+    ~reply_count : Int := length(replies)
+    ~user_count : Int := length(users)
+    ~total_likes : Int := fold (acc, p) in posts from 0 => acc + p.likes
+    ~post_ids : Seq<Int> := each p in posts => p.id
+    ~locked_map : Map<Int, Bool> := fold (acc, p) in posts from {} => put(acc, p.id, p.locked)
+    ~locked_count : Int := length(each p in posts where p.locked => p.id)
+    ~feed : Seq<Text> := each p in posts => choose(p.pinned, "📌 ", "") + "#" + to_text(p.id) + " [" + p.category + "] " + p.title + " — " + p.author + " · 赞 " + to_text(p.likes) + " · 浏览 " + to_text(p.views) + " · 回复 " + to_text(fold (acc, r) in replies from 0 => choose(r.post_id == p.id, acc + 1, acc))
+    ~feed_text : Text := join(feed, "\n")
+
+    !register(name: Text, role: Text)
+        @users <- append(users, record {id: length(users) + 1, name: name, role: role})
+        >> "欢迎 " + name + " 加入论坛"
+    ;;
+
+    !create_post(author: Text, title: Text, body: Text, category: Text)
+        @posts <- append(posts, record {id: next_post_id, author: author, title: title, body: body, likes: 0, pinned: false, category: category, views: 0, locked: false})
+        @next_post_id <- next_post_id + 1
+        >> "发布 #" + to_text(length(posts)) + " " + title
+    ;;
+
+    !reply(post_id: Int, author: Text, body: Text)
+        @replies <- choose(contains(post_ids, post_id) and not get(locked_map, post_id, false), append(replies, record {id: next_reply_id, post_id: post_id, author: author, body: body}), replies)
+        @next_reply_id <- choose(contains(post_ids, post_id) and not get(locked_map, post_id, false), next_reply_id + 1, next_reply_id)
+        >> choose(not contains(post_ids, post_id), "帖子 #" + to_text(post_id) + " 不存在", choose(get(locked_map, post_id, false), "帖子 #" + to_text(post_id) + " 已锁定", "回复 #" + to_text(post_id) + " by " + author))
+    ;;
+
+    !like_post(post_id: Int)
+        @posts <- each p in posts => choose(p.id == post_id, record {id: p.id, author: p.author, title: p.title, body: p.body, likes: p.likes + 1, pinned: p.pinned, category: p.category, views: p.views, locked: p.locked}, p)
+        >> choose(contains(post_ids, post_id), "点赞 #" + to_text(post_id), "帖子 #" + to_text(post_id) + " 不存在")
+    ;;
+
+    !pin_post(post_id: Int)
+        @posts <- each p in posts => choose(p.id == post_id, record {id: p.id, author: p.author, title: p.title, body: p.body, likes: p.likes, pinned: true, category: p.category, views: p.views, locked: p.locked}, p)
+        >> choose(contains(post_ids, post_id), "置顶 #" + to_text(post_id), "帖子 #" + to_text(post_id) + " 不存在")
+    ;;
+
+    !view_post(post_id: Int)
+        @posts <- each p in posts => choose(p.id == post_id, record {id: p.id, author: p.author, title: p.title, body: p.body, likes: p.likes, pinned: p.pinned, category: p.category, views: p.views + 1, locked: p.locked}, p)
+        >> choose(contains(post_ids, post_id), "浏览 #" + to_text(post_id), "帖子 #" + to_text(post_id) + " 不存在")
+    ;;
+
+    !lock_post(post_id: Int)
+        @posts <- each p in posts => choose(p.id == post_id, record {id: p.id, author: p.author, title: p.title, body: p.body, likes: p.likes, pinned: p.pinned, category: p.category, views: p.views, locked: true}, p)
+        >> choose(contains(post_ids, post_id), "锁定 #" + to_text(post_id), "帖子 #" + to_text(post_id) + " 不存在")
+    ;;
+
+    !unlock_post(post_id: Int)
+        @posts <- each p in posts => choose(p.id == post_id, record {id: p.id, author: p.author, title: p.title, body: p.body, likes: p.likes, pinned: p.pinned, category: p.category, views: p.views, locked: false}, p)
+        >> choose(contains(post_ids, post_id), "解锁 #" + to_text(post_id), "帖子 #" + to_text(post_id) + " 不存在")
+    ;;
+
+    !render()
+        >> "===== 澜序论坛 ====="
+        >> feed_text
+        >> "用户 " + to_text(user_count) + " · 帖子 " + to_text(post_count) + " · 回复 " + to_text(reply_count) + " · 赞 " + to_text(total_likes) + " · 锁定 " + to_text(locked_count)
+    ;;
+
+    ?new_post [post_count >= 3]
+        >> "📢 有新帖子发布"
+    ;;
+
+    ?hot [total_likes >= 3]
+        >> "🔥 论坛热度达到 3"
+    ;;
+;;

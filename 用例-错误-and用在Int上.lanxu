@@ -1,0 +1,8 @@
+:: T
+    @a : Int := 1
+    ~x : Bool := a and true
+    !go()
+        >> x
+    ;;
+;;
+!T.go()

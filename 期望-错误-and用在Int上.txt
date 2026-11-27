@@ -1,0 +1,6 @@
+退出码 1
+--- stdout ---
+--- stderr ---
+检查未通过（<根>/测试/用例/错误-and用在Int上.lanxu）：第 3 行第 18 列：'and' 需要 Bool，得到 Int 与 Bool
+  3 |     ~x : Bool := a and true
+                         ^|

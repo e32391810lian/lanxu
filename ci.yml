@@ -1,0 +1,54 @@
+# GitHub Actions 配置（可选）。
+#
+# 用法：在仓库里建 .github/workflows/ 目录，把这个文件放进去并改名 ci.yml。
+# GitHub 只认 .github/workflows/ 这个固定路径，所以启用 CI 必须建那一个文件夹。
+# 不需要 CI 就把它删掉，不影响任何功能。
+name: 测试
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  linux:
+    name: Linux / ${{ matrix.cc }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        cc: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v4
+      - name: 构建
+        env:
+          CC: ${{ matrix.cc }}
+        run: ./构建.sh
+      - name: 验收
+        run: python3 验收.py
+      - name: 金标准对拍
+        run: python3 对照测试.py
+
+  macos:
+    name: macOS / clang
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 构建
+        run: ./构建.sh
+      - name: 验收（含 WKWebView 交互路径）
+        run: python3 验收.py
+      - name: 金标准对拍
+        run: python3 对照测试.py
+
+  windows:
+    name: Windows / MSVC
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 构建
+        shell: cmd
+        run: 构建.cmd
+      - name: 冒烟
+        shell: cmd
+        run: lanxu.exe 示例1-入门.lanxu
